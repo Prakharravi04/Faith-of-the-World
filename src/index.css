@@ -43,17 +43,39 @@ body,
 
 @media (max-width: 768px) {
   .d3-dock {
+    left: 8px !important;
+    right: 8px !important;
+    top: 8px !important;
     padding: 6px 8px !important;
     border-radius: 14px !important;
-    max-width: calc(100vw - 16px) !important;
+    max-width: none !important;
   }
   .pill-badge {
-    padding: 4px 8px !important;
-    font-size: 10.5px !important;
+    padding: 3px 7px !important;
+    font-size: 10px !important;
     gap: 4px !important;
   }
   .glass-panel {
     border-radius: 16px !important;
+  }
+  .desktop-hint {
+    display: none !important;
+  }
+  .mobile-hide-top-right {
+    top: auto !important;
+    bottom: 22px !important;
+    right: 12px !important;
+  }
+  .mobile-learn-btn {
+    top: auto !important;
+    bottom: 70px !important;
+    right: 12px !important;
+  }
+  .mobile-schedule-panel {
+    top: auto !important;
+    bottom: 118px !important;
+    left: auto !important;
+    right: 12px !important;
   }
 }
 

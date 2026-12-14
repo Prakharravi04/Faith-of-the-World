@@ -86,6 +86,7 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
     <>
       {/* Top-right Friends Button & Pending Requests */}
       <div
+        className="mobile-hide-top-right"
         style={{
           position: 'fixed',
           top: 16,

@@ -131,7 +131,7 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({ userId, userReligion }) 
   return (
     <>
       <button
-        className="glass-panel btn"
+        className="glass-panel btn mobile-learn-btn"
         style={{
           position: 'fixed',
           top: 64,

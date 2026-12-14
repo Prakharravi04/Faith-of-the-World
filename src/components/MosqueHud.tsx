@@ -27,7 +27,9 @@ export const MosqueHud: React.FC<MosqueHudProps> = ({
   userReligion,
   onToggleInsideView,
 }) => {
-  const [minimized, setMinimized] = useState(false);
+  const [minimized, setMinimized] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const [tab, setTab] = useState<Religion>(
     userReligion === 'Atheist' ? 'Islam' : userReligion
   );
@@ -39,7 +41,7 @@ export const MosqueHud: React.FC<MosqueHudProps> = ({
     <>
       {/* Top-Left Minimizable Automatic Prayer Schedules Panel (No Manual Triggers) */}
       <div
-        className="glass-panel"
+        className="glass-panel mobile-schedule-panel"
         style={{
           position: 'fixed',
           top: 108,

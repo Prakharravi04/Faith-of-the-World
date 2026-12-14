@@ -440,10 +440,10 @@ export function App() {
         />
       )}
 
-      {/* Subtle Movement Hint (Bottom-Left) */}
+      {/* Subtle Movement Hint (Desktop Only) */}
       {!selectedUser && (
         <div
-          className="pill-badge"
+          className="pill-badge desktop-hint"
           style={{
             position: 'fixed',
             bottom: 16,
