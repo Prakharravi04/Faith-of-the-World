@@ -96,10 +96,14 @@ export class WorldEngine {
     this.camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 450);
     this.updateCameraTransform();
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const isMobile = w < 768;
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: !isMobile,
+      powerPreference: 'high-performance',
+    });
     this.renderer.setSize(w, h);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
+    this.renderer.shadowMap.enabled = !isMobile;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
 
@@ -306,6 +310,13 @@ export class WorldEngine {
         }
       }
     }
+  }
+
+  public setVirtualInput(forward: number, strafe: number) {
+    if (forward > 0) this.keysDown.add('w'); else this.keysDown.delete('w');
+    if (forward < 0) this.keysDown.add('s'); else this.keysDown.delete('s');
+    if (strafe > 0) this.keysDown.add('a'); else this.keysDown.delete('a');
+    if (strafe < 0) this.keysDown.add('d'); else this.keysDown.delete('d');
   }
 
   public setViewMode(mode: 'third_person' | 'first_person') {

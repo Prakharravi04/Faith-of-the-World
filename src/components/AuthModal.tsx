@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { RELIGIONS, type Religion, type UserProfile } from '../types';
-import { UserPlus, LogIn, Globe } from 'lucide-react';
+import { Globe, Mail, UserPlus, LogIn } from 'lucide-react';
 import { apiAuthGoogle, apiAuthLogin, apiAuthRegister } from '../services/clientApi';
 
 interface AuthModalProps {
   onSuccess: (user: UserProfile) => void;
   onClose?: () => void;
   canClose?: boolean;
+  onSignOut?: () => void;
 }
 
 const RELIGION_DESCRIPTIONS: Record<Religion, { outfit: string; dot: string }> = {
@@ -18,9 +19,15 @@ const RELIGION_DESCRIPTIONS: Record<Religion, { outfit: string; dot: string }> =
   Atheist: { outfit: 'Modern Slate Hoodie & Glasses', dot: '#475569' },
 };
 
-export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClose }) => {
-  const [mode, setMode] = useState<'google' | 'register' | 'login'>('google');
+export const AuthModal: React.FC<AuthModalProps> = ({
+  onSuccess,
+  onClose,
+  canClose,
+  onSignOut,
+}) => {
+  const [authMethod, setAuthMethod] = useState<'google' | 'email_signup' | 'email_signin'>('google');
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [religion, setReligion] = useState<Religion>('Islam');
   const [city, setCity] = useState('Delhi');
@@ -28,46 +35,50 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleOneClickGoogle = async () => {
-    setError('');
-    setLoading(true);
-    try {
-      const randomTag = Math.floor(100 + Math.random() * 900);
-      const displayName = `GoogleUser${randomTag}`;
-      const email = `user${randomTag}@gmail.com`;
-      const res = await apiAuthGoogle(displayName, email, religion, city, country);
-      if (res.error || !res.user) {
-        setError(res.error || 'Google sign-up failed');
-      } else {
-        onSuccess(res.user);
-      }
-    } catch {
-      setError('Could not complete Google sign-up.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (mode === 'google') {
-      await handleOneClickGoogle();
-      return;
-    }
     setError('');
     setLoading(true);
     try {
-      const res =
-        mode === 'register'
-          ? await apiAuthRegister(username, password, religion, city, country)
-          : await apiAuthLogin(username, password);
-      if (res.error || !res.user) {
-        setError(res.error || 'Authentication failed');
+      if (authMethod === 'google') {
+        const cleanUsername = username.trim() || `Explorer${Math.floor(100 + Math.random() * 900)}`;
+        const googleEmail =
+          email.trim() || `${cleanUsername.toLowerCase().replace(/\s+/g, '')}@gmail.com`;
+        const res = await apiAuthGoogle(cleanUsername, googleEmail, religion, city, country);
+        if (res.error || !res.user) {
+          setError(res.error || 'Google sign-in failed.');
+        } else {
+          onSuccess(res.user);
+        }
+      } else if (authMethod === 'email_signup') {
+        if (!username.trim()) {
+          setError('Please create your username.');
+          setLoading(false);
+          return;
+        }
+        const res = await apiAuthRegister(
+          username.trim(),
+          password,
+          religion,
+          city,
+          country,
+          email.trim()
+        );
+        if (res.error || !res.user) {
+          setError(res.error || 'Account creation failed.');
+        } else {
+          onSuccess(res.user);
+        }
       } else {
-        onSuccess(res.user);
+        const res = await apiAuthLogin(email.trim() || username.trim(), password);
+        if (res.error || !res.user) {
+          setError(res.error || 'Invalid email/username or password.');
+        } else {
+          onSuccess(res.user);
+        }
       }
     } catch {
-      setError('Could not connect to server.');
+      setError('Could not connect. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -78,23 +89,33 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 50,
-        background: 'rgba(15, 23, 42, 0.35)',
-        backdropFilter: 'blur(6px)',
+        zIndex: 60,
+        background: 'rgba(15, 23, 42, 0.42)',
+        backdropFilter: 'blur(8px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 16,
+        padding: 14,
       }}
     >
-      <div className="glass-panel" style={{ width: '100%', maxWidth: 465, padding: 24, background: '#ffffff' }}>
+      <div
+        className="glass-panel"
+        style={{
+          width: '100%',
+          maxWidth: 460,
+          maxHeight: '92vh',
+          overflowY: 'auto',
+          padding: 22,
+          background: '#ffffff',
+        }}
+      >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: 10,
+                width: 38,
+                height: 38,
+                borderRadius: 12,
                 background: '#eef2ff',
                 color: '#2563eb',
                 display: 'flex',
@@ -105,26 +126,33 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
               <Globe size={20} />
             </div>
             <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700 }}>Sacred Meadow 3D</h2>
+              <h2 style={{ fontSize: 18, fontWeight: 800 }}>Faith of the World</h2>
               <p style={{ fontSize: 12, color: '#64748b' }}>
-                1-Click Google Sign-Up • Every login spawns a new character
+                Create your 3D character • Saved automatically in browser
               </p>
             </div>
           </div>
-          {canClose && onClose && (
-            <button className="btn btn-ghost" onClick={onClose}>
-              Close
-            </button>
-          )}
+          <div style={{ display: 'flex', gap: 6 }}>
+            {canClose && onSignOut && (
+              <button type="button" className="btn btn-ghost" style={{ fontSize: 11, padding: '6px 10px' }} onClick={onSignOut}>
+                Sign Out
+              </button>
+            )}
+            {canClose && onClose && (
+              <button type="button" className="btn btn-ghost" style={{ fontSize: 11, padding: '6px 10px' }} onClick={onClose}>
+                Close
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Mode Tabs */}
+        {/* Method Selector */}
         <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
           <button
             type="button"
-            className={`btn ${mode === 'google' ? 'btn-primary' : 'btn-ghost'}`}
-            style={{ flex: 1.2, fontSize: 12 }}
-            onClick={() => setMode('google')}
+            className={`btn ${authMethod === 'google' ? 'btn-primary' : 'btn-ghost'}`}
+            style={{ flex: 1.2, fontSize: 12, padding: '8px 10px' }}
+            onClick={() => setAuthMethod('google')}
           >
             <span
               style={{
@@ -136,38 +164,70 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
                 border: '1px solid rgba(255,255,255,0.8)',
               }}
             />
-            Google 1-Click
+            Google
           </button>
           <button
             type="button"
-            className={`btn ${mode === 'register' ? 'btn-dark' : 'btn-ghost'}`}
-            style={{ flex: 1, fontSize: 12 }}
-            onClick={() => setMode('register')}
+            className={`btn ${authMethod === 'email_signup' ? 'btn-dark' : 'btn-ghost'}`}
+            style={{ flex: 1, fontSize: 12, padding: '8px 10px' }}
+            onClick={() => setAuthMethod('email_signup')}
           >
-            <UserPlus size={14} /> Custom
+            <UserPlus size={14} /> Email Sign Up
           </button>
           <button
             type="button"
-            className={`btn ${mode === 'login' ? 'btn-dark' : 'btn-ghost'}`}
-            style={{ flex: 1, fontSize: 12 }}
-            onClick={() => setMode('login')}
+            className={`btn ${authMethod === 'email_signin' ? 'btn-dark' : 'btn-ghost'}`}
+            style={{ flex: 1, fontSize: 12, padding: '8px 10px' }}
+            onClick={() => setAuthMethod('email_signin')}
           >
             <LogIn size={14} /> Sign In
           </button>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-          {mode !== 'google' && (
+          {authMethod === 'google' && (
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: 12,
+                background: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                fontSize: 12,
+                color: '#1e40af',
+              }}
+            >
+              Connected via your browser’s Google profile. Choose your custom username & religion below!
+            </div>
+          )}
+
+          {authMethod !== 'email_signin' && (
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>
+                Create Your Username
+              </label>
+              <input
+                className="input-field"
+                placeholder="e.g. Aarav, Yusuf, Sophia"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required={authMethod === 'email_signup'}
+              />
+            </div>
+          )}
+
+          {authMethod !== 'google' && (
             <>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>
-                  Username
+                  <Mail size={12} style={{ display: 'inline', marginRight: 4 }} />
+                  {authMethod === 'email_signin' ? 'Email or Username' : 'Email Address'}
                 </label>
                 <input
+                  type={authMethod === 'email_signup' ? 'email' : 'text'}
                   className="input-field"
-                  placeholder="e.g. Ibrahim, Priya, Alex"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                 />
               </div>
@@ -179,7 +239,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
                 <input
                   type="password"
                   className="input-field"
-                  placeholder="Enter a password"
+                  placeholder="Enter password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -188,7 +248,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
             </>
           )}
 
-          {(mode === 'register' || mode === 'google') && (
+          {authMethod !== 'email_signin' && (
             <>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 6 }}>
@@ -204,7 +264,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
                         className={`religion-card ${religion === rel ? 'selected' : ''}`}
                         onClick={() => setReligion(rel)}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 12.5 }}>
                           <span
                             style={{
                               width: 9,
@@ -216,7 +276,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
                           />
                           {rel}
                         </div>
-                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>{info.outfit}</div>
+                        <div style={{ fontSize: 10.5, color: '#64748b', marginTop: 2 }}>{info.outfit}</div>
                       </button>
                     );
                   })}
@@ -226,7 +286,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>
-                    City (For Prayer Times)
+                    City
                   </label>
                   <input
                     className="input-field"
@@ -258,12 +318,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
 
           <button type="submit" className="btn btn-primary" style={{ padding: '11px 16px', marginTop: 4 }} disabled={loading}>
             {loading
-              ? 'Spawning Character...'
-              : mode === 'google'
-              ? 'Continue with Google (No Email/Password Needed)'
-              : mode === 'register'
-              ? 'Enter 3D World'
-              : 'Sign In & Enter'}
+              ? 'Entering World...'
+              : authMethod === 'google'
+              ? 'Continue with Google & Enter 3D World'
+              : authMethod === 'email_signup'
+              ? 'Create Account & Enter 3D World'
+              : 'Sign In & Enter 3D World'}
           </button>
         </form>
       </div>

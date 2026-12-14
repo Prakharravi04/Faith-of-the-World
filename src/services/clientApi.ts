@@ -91,26 +91,29 @@ export async function apiAuthRegister(
   password: string,
   religion: Religion,
   city: string,
-  country: string
+  country: string,
+  email?: string
 ): Promise<{ user?: UserProfile; error?: string }> {
   const remote = await tryApi<{ user?: UserProfile; error?: string }>('/api/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password, religion, city, country }),
+    body: JSON.stringify({ username, password, religion, city, country, email }),
   });
   if (remote) return remote;
 
-  const users = getLocalUsers();
+  const users = getLocalUsers() as Array<UserProfile & { email?: string; password?: string }>;
   if (users.some((u) => u.username.toLowerCase() === username.trim().toLowerCase())) {
     return { error: 'Username already exists.' };
   }
-  const newUser: UserProfile = {
+  const newUser: UserProfile & { email?: string; password?: string } = {
     id: crypto.randomUUID ? crypto.randomUUID() : `u-${Date.now()}`,
     username: username.trim(),
     religion,
     city: city || 'Delhi',
     country: country || 'India',
     createdAt: new Date().toISOString(),
+    email,
+    password,
   };
   users.push(newUser);
   saveLocalUsers(users);
@@ -118,19 +121,25 @@ export async function apiAuthRegister(
 }
 
 export async function apiAuthLogin(
-  username: string,
+  identifier: string,
   password: string
 ): Promise<{ user?: UserProfile; error?: string }> {
   const remote = await tryApi<{ user?: UserProfile; error?: string }>('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username: identifier, password }),
   });
   if (remote) return remote;
 
-  const users = getLocalUsers();
-  const found = users.find((u) => u.username.toLowerCase() === username.trim().toLowerCase());
+  const users = getLocalUsers() as Array<UserProfile & { email?: string; password?: string }>;
+  const q = identifier.trim().toLowerCase();
+  const found = users.find(
+    (u) => u.username.toLowerCase() === q || (u.email && u.email.toLowerCase() === q)
+  );
   if (!found) return { error: 'Account not found.' };
+  if (found.password && found.password !== password) {
+    return { error: 'Incorrect password.' };
+  }
   return { user: found };
 }
 
@@ -295,7 +304,7 @@ export async function apiSendFriendRequest(fromUserId: string, toUserId: string)
     id: `fr-${Date.now()}`,
     fromUserId,
     toUserId,
-    status: 'pending',
+    status: toUserId.startsWith('seed-') ? 'accepted' : 'pending',
     createdAt: new Date().toISOString(),
   };
   all.push(req);

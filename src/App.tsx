@@ -5,6 +5,7 @@ import { AuthModal } from './components/AuthModal';
 import { SocialPanel } from './components/SocialPanel';
 import { MosqueHud } from './components/MosqueHud';
 import { LearnPanel } from './components/LearnPanel';
+import { MobileControls } from './components/MobileControls';
 import { FAITH_SCHEDULES } from './schedules';
 import {
   apiGetFriends,
@@ -43,8 +44,15 @@ export function App() {
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<WorldEngine | null>(null);
 
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
-  const [showAuthModal, setShowAuthModal] = useState(true);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
+    try {
+      const saved = localStorage.getItem('fotw_session_user');
+      return saved ? (JSON.parse(saved) as UserProfile) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [showAuthModal, setShowAuthModal] = useState(() => !localStorage.getItem('fotw_session_user'));
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [religionCounts, setReligionCounts] = useState<ReligionCounts>({
     Islam: 0,
@@ -207,9 +215,16 @@ export function App() {
   }, [currentUser]);
 
   const handleAuthSuccess = (user: UserProfile) => {
+    localStorage.setItem('fotw_session_user', JSON.stringify(user));
     setCurrentUser(user);
     setShowAuthModal(false);
     refreshWorld();
+  };
+
+  const handleSignOut = () => {
+    localStorage.removeItem('fotw_session_user');
+    setCurrentUser(null);
+    setShowAuthModal(true);
   };
 
   const handleSendFriendRequest = async (toUserId: string) => {
@@ -442,12 +457,18 @@ export function App() {
         </div>
       )}
 
+      {/* Mobile Touch D-Pad for Android & iOS */}
+      {currentUser && (
+        <MobileControls onMove={(fwd, str) => engineRef.current?.setVirtualInput(fwd, str)} />
+      )}
+
       {/* Account Creation / Login Modal */}
       {showAuthModal && (
         <AuthModal
           onSuccess={handleAuthSuccess}
           canClose={Boolean(currentUser)}
           onClose={() => setShowAuthModal(false)}
+          onSignOut={handleSignOut}
         />
       )}
     </div>

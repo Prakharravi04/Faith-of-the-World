@@ -36,7 +36,25 @@ body,
   background: var(--bg-app);
   color: var(--text-primary);
   overflow: hidden;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (max-width: 768px) {
+  .d3-dock {
+    padding: 6px 8px !important;
+    border-radius: 14px !important;
+    max-width: calc(100vw - 16px) !important;
+  }
+  .pill-badge {
+    padding: 4px 8px !important;
+    font-size: 10.5px !important;
+    gap: 4px !important;
+  }
+  .glass-panel {
+    border-radius: 16px !important;
+  }
 }
 
 h1, h2, h3 {
