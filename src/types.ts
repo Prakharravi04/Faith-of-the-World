@@ -15,16 +15,6 @@ export const RELIGIONS: Religion[] = [
   'Atheist',
 ];
 
-export interface UserProfile {
-  id: string;
-  username: string;
-  religion: Religion;
-  city: string;
-  country: string;
-  createdAt: string;
-  online?: boolean;
-}
-
 export interface FriendRequest {
   id: string;
   fromUserId: string;
@@ -38,7 +28,20 @@ export interface ChatMessage {
   fromUserId: string;
   toUserId: string;
   text: string;
+  imageData?: string;
+  audioData?: string;
   createdAt: string;
+}
+
+export interface UserProfile {
+  id: string;
+  username: string;
+  email?: string;
+  religion: Religion;
+  city: string;
+  country: string;
+  createdAt: string;
+  online?: boolean;
 }
 
 export type PrayerName = 'Fajr' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha';

@@ -186,18 +186,33 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
           {authMethod === 'google' && (
-            <div
-              style={{
-                padding: '10px 12px',
-                borderRadius: 12,
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
-                fontSize: 12,
-                color: '#1e40af',
-              }}
-            >
-              Connected via your browser’s Google profile. Choose your custom username & religion below!
-            </div>
+            <>
+              <div
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 12,
+                  background: '#eff6ff',
+                  border: '1px solid #bfdbfe',
+                  fontSize: 12,
+                  color: '#1e40af',
+                }}
+              >
+                1 character per Gmail account. Enter your Gmail & create your custom username below.
+              </div>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>
+                  Your Gmail Address
+                </label>
+                <input
+                  type="email"
+                  className="input-field"
+                  placeholder="yourname@gmail.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+            </>
           )}
 
           {authMethod !== 'email_signin' && (

@@ -27,36 +27,48 @@ interface ScripturePageData {
   source: string;
 }
 
-const BOOK_META: Record<Religion, { title: string; coverBg: string; accent: string }> = {
+const BOOK_META: Record<Religion, { title: string; coverBg: string; accent: string; pdfUrl: string; headerSymbol: string }> = {
   Islam: {
     title: 'The Holy Quran (Complete 604 Pages)',
     coverBg: 'linear-gradient(135deg, #064e3b 0%, #059669 100%)',
     accent: '#059669',
+    pdfUrl: 'https://quran.com/1',
+    headerSymbol: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
   },
   Hinduism: {
     title: 'Shrimad Bhagavad Gita (Complete 700 Shlokas)',
     coverBg: 'linear-gradient(135deg, #9a3412 0%, #f97316 100%)',
     accent: '#ea580c',
+    pdfUrl: 'https://www.gitasupersite.iitk.ac.in/',
+    headerSymbol: 'ॐ श्री परमात्मने नमः',
   },
   Christianity: {
     title: 'The Holy Bible (Complete Book)',
     coverBg: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
     accent: '#1d4ed8',
+    pdfUrl: 'https://www.bible.com/bible/111/GEN.1.NIV',
+    headerSymbol: '✝ IN THE BEGINNING',
   },
   Sikhism: {
     title: 'Sri Guru Granth Sahib Ji (1430 Angs)',
     coverBg: 'linear-gradient(135deg, #1e40af 0%, #d97706 100%)',
     accent: '#1d4ed8',
+    pdfUrl: 'https://www.srigranth.org/',
+    headerSymbol: 'ੴ ਸਤਿ ਨਾਮੁ',
   },
   Buddhism: {
     title: 'The Dhammapada (Complete 423 Verses)',
     coverBg: 'linear-gradient(135deg, #7f1d1d 0%, #b45309 100%)',
     accent: '#991b1b',
+    pdfUrl: 'https://www.buddhanet.net/pdf_file/scrndhamma.pdf',
+    headerSymbol: '☸ NAMO TASSA BHAGAVATO',
   },
   Atheist: {
     title: 'Cosmos & Humanist Ethics (365 Pages)',
     coverBg: 'linear-gradient(135deg, #334155 0%, #475569 100%)',
     accent: '#475569',
+    pdfUrl: 'https://americanhumanist.org/what-is-humanism/manifesto3/',
+    headerSymbol: '✦ REASON & COMPASSION',
   },
 };
 
@@ -259,30 +271,61 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({ userId, userReligion }) 
                     </div>
                   </div>
 
-                  {/* Full Page Verses */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {/* Authentic Printed PDF Book Page Sheet */}
+                  <div
+                    style={{
+                      background: '#fffdf7',
+                      border: `3px double ${meta.accent}`,
+                      borderRadius: 12,
+                      padding: '22px 20px',
+                      boxShadow: '0 8px 24px rgba(15,23,42,0.08)',
+                      fontFamily: 'Georgia, "Times New Roman", serif',
+                    }}
+                  >
+                    <div
+                      style={{
+                        textAlign: 'center',
+                        paddingBottom: 12,
+                        marginBottom: 14,
+                        borderBottom: `1px solid ${meta.accent}40`,
+                      }}
+                    >
+                      <div style={{ fontSize: 16, fontWeight: 700, color: meta.accent }}>
+                        {meta.headerSymbol}
+                      </div>
+                      <div style={{ fontSize: 12, color: '#64748b', marginTop: 4, fontFamily: 'var(--font-sans)' }}>
+                        Official Book Page {pageData.pageNumber} •{' '}
+                        <a
+                          href={meta.pdfUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ color: meta.accent, fontWeight: 700, textDecoration: 'underline' }}
+                        >
+                          Open / Download Complete PDF Source
+                        </a>
+                      </div>
+                    </div>
+
                     {pageData.verses.map((v, i) => (
                       <div
                         key={i}
                         style={{
-                          padding: '12px 14px',
-                          background: '#ffffff',
-                          borderRadius: 14,
-                          borderLeft: `4px solid ${meta.accent}`,
-                          boxShadow: '0 2px 8px rgba(15,23,42,0.04)',
+                          paddingBottom: 12,
+                          marginBottom: 12,
+                          borderBottom: i < pageData.verses.length - 1 ? '1px dashed rgba(15,23,42,0.12)' : 'none',
                         }}
                       >
-                        <div style={{ fontSize: 11, fontWeight: 700, color: meta.accent, marginBottom: 4 }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: meta.accent, marginBottom: 4, fontFamily: 'var(--font-sans)' }}>
                           {v.ref}
                         </div>
                         {v.original && (
                           <div
                             style={{
-                              fontSize: 19,
+                              fontSize: 20,
                               fontWeight: 700,
                               color: '#0f172a',
                               textAlign: userReligion === 'Islam' ? 'right' : 'left',
-                              lineHeight: 1.6,
+                              lineHeight: 1.75,
                               marginBottom: 6,
                             }}
                           >
@@ -296,10 +339,9 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({ userId, userReligion }) 
                         )}
                         <div
                           style={{
-                            fontSize: 14.5,
-                            fontWeight: 500,
+                            fontSize: 15,
                             color: '#1e293b',
-                            lineHeight: 1.55,
+                            lineHeight: 1.65,
                             textAlign: lang === 'ur' && v.urdu ? 'right' : 'left',
                           }}
                         >
@@ -311,6 +353,19 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({ userId, userReligion }) 
                         </div>
                       </div>
                     ))}
+
+                    <div
+                      style={{
+                        textAlign: 'center',
+                        paddingTop: 10,
+                        marginTop: 8,
+                        borderTop: `1px solid ${meta.accent}40`,
+                        fontSize: 12,
+                        color: '#64748b',
+                      }}
+                    >
+                      — Page {pageData.pageNumber} of {pageData.totalPages} —
+                    </div>
                   </div>
 
                   {/* Complete Page Explanation in Selected Language */}

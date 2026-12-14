@@ -193,16 +193,18 @@ app.get('/api/messages/:userA/:userB', (req, res) => {
 });
 
 app.post('/api/messages', (req, res) => {
-  const { fromUserId, toUserId, text } = req.body as {
+  const { fromUserId, toUserId, text, imageData, audioData } = req.body as {
     fromUserId: string;
     toUserId: string;
     text: string;
+    imageData?: string;
+    audioData?: string;
   };
-  if (!text || !text.trim()) {
+  if ((!text || !text.trim()) && !imageData && !audioData) {
     res.status(400).json({ error: 'Message cannot be empty.' });
     return;
   }
-  const msg = addMessage(fromUserId, toUserId, text);
+  const msg = addMessage(fromUserId, toUserId, text || '', imageData, audioData);
   sendToUser(toUserId, { type: 'chat_message', message: msg });
   sendToUser(fromUserId, { type: 'chat_message', message: msg });
   res.json({ message: msg });

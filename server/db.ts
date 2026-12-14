@@ -20,62 +20,7 @@ function hashPassword(password: string): string {
   return crypto.createHash('sha256').update(password).digest('hex');
 }
 
-const SEED_USERS: StoredUser[] = [
-  {
-    id: 'seed-zayd',
-    username: 'Zayd',
-    religion: 'Islam',
-    city: 'Mecca',
-    country: 'Saudi Arabia',
-    createdAt: '2026-01-01T08:00:00.000Z',
-    passwordHash: hashPassword('demo123'),
-  },
-  {
-    id: 'seed-aarav',
-    username: 'Aarav',
-    religion: 'Hinduism',
-    city: 'Delhi',
-    country: 'India',
-    createdAt: '2026-01-01T08:05:00.000Z',
-    passwordHash: hashPassword('demo123'),
-  },
-  {
-    id: 'seed-noah',
-    username: 'Noah',
-    religion: 'Christianity',
-    city: 'London',
-    country: 'UK',
-    createdAt: '2026-01-01T08:10:00.000Z',
-    passwordHash: hashPassword('demo123'),
-  },
-  {
-    id: 'seed-harpreet',
-    username: 'Harpreet',
-    religion: 'Sikhism',
-    city: 'Amritsar',
-    country: 'India',
-    createdAt: '2026-01-01T08:15:00.000Z',
-    passwordHash: hashPassword('demo123'),
-  },
-  {
-    id: 'seed-tenzin',
-    username: 'Tenzin',
-    religion: 'Buddhism',
-    city: 'Kyoto',
-    country: 'Japan',
-    createdAt: '2026-01-01T08:20:00.000Z',
-    passwordHash: hashPassword('demo123'),
-  },
-  {
-    id: 'seed-maya',
-    username: 'Maya',
-    religion: 'Atheist',
-    city: 'Berlin',
-    country: 'Germany',
-    createdAt: '2026-01-01T08:25:00.000Z',
-    passwordHash: hashPassword('demo123'),
-  },
-];
+const SEED_USERS: StoredUser[] = [];
 
 function ensureDb(): DbSchema {
   if (!fs.existsSync(DATA_DIR)) {
@@ -261,13 +206,17 @@ export function getConversation(userA: string, userB: string): ChatMessage[] {
 export function addMessage(
   fromUserId: string,
   toUserId: string,
-  text: string
+  text: string,
+  imageData?: string,
+  audioData?: string
 ): ChatMessage {
   const msg: ChatMessage = {
     id: crypto.randomUUID(),
     fromUserId,
     toUserId,
-    text: text.trim(),
+    text: (text || '').trim(),
+    imageData,
+    audioData,
     createdAt: new Date().toISOString(),
   };
   db.messages.push(msg);

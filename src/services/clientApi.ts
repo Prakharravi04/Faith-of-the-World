@@ -7,18 +7,11 @@ import type {
   UserProfile,
 } from '../types';
 
-const STORAGE_USERS = 'wf3d_users_v1';
-const STORAGE_FRIENDS = 'wf3d_friends_v1';
-const STORAGE_MSGS = 'wf3d_msgs_v1';
+const STORAGE_USERS = 'fotw_real_users_v2';
+const STORAGE_FRIENDS = 'fotw_real_friends_v2';
+const STORAGE_MSGS = 'fotw_real_msgs_v2';
 
-const SEED_USERS: UserProfile[] = [
-  { id: 'seed-zayd', username: 'Zayd', religion: 'Islam', city: 'Mecca', country: 'Saudi Arabia', createdAt: '2026-01-01T08:00:00Z' },
-  { id: 'seed-aarav', username: 'Aarav', religion: 'Hinduism', city: 'Delhi', country: 'India', createdAt: '2026-01-01T08:05:00Z' },
-  { id: 'seed-noah', username: 'Noah', religion: 'Christianity', city: 'London', country: 'UK', createdAt: '2026-01-01T08:10:00Z' },
-  { id: 'seed-harpreet', username: 'Harpreet', religion: 'Sikhism', city: 'Amritsar', country: 'India', createdAt: '2026-01-01T08:15:00Z' },
-  { id: 'seed-tenzin', username: 'Tenzin', religion: 'Buddhism', city: 'Kyoto', country: 'Japan', createdAt: '2026-01-01T08:20:00Z' },
-  { id: 'seed-maya', username: 'Maya', religion: 'Atheist', city: 'Berlin', country: 'Germany', createdAt: '2026-01-01T08:25:00Z' },
-];
+const SEED_USERS: UserProfile[] = [];
 
 function getLocalUsers(): UserProfile[] {
   const raw = localStorage.getItem(STORAGE_USERS);
@@ -65,17 +58,30 @@ export async function apiAuthGoogle(
   city: string,
   country: string
 ): Promise<{ user?: UserProfile; error?: string }> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { error: 'Please enter a valid Gmail address.' };
+  }
   const remote = await tryApi<{ user?: UserProfile; error?: string }>('/api/auth/google', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ displayName, email, religion, city, country }),
+    body: JSON.stringify({ displayName, email: cleanEmail, religion, city, country }),
   });
   if (remote) return remote;
 
   const users = getLocalUsers();
+  const existing = users.find((u) => u.email?.toLowerCase() === cleanEmail);
+  if (existing) {
+    // 1 character per Gmail: return existing character
+    return { user: existing };
+  }
+  if (users.some((u) => u.username.toLowerCase() === displayName.trim().toLowerCase())) {
+    return { error: 'Username is already taken. Please choose another.' };
+  }
   const newUser: UserProfile = {
     id: crypto.randomUUID ? crypto.randomUUID() : `u-${Date.now()}`,
-    username: displayName,
+    username: displayName.trim(),
+    email: cleanEmail,
     religion,
     city: city || 'Delhi',
     country: country || 'India',
@@ -102,6 +108,10 @@ export async function apiAuthRegister(
   if (remote) return remote;
 
   const users = getLocalUsers() as Array<UserProfile & { email?: string; password?: string }>;
+  const cleanEmail = email?.trim().toLowerCase();
+  if (cleanEmail && users.some((u) => u.email?.toLowerCase() === cleanEmail)) {
+    return { error: 'An account with this email already exists. Only 1 character per email is allowed.' };
+  }
   if (users.some((u) => u.username.toLowerCase() === username.trim().toLowerCase())) {
     return { error: 'Username already exists.' };
   }
@@ -304,7 +314,7 @@ export async function apiSendFriendRequest(fromUserId: string, toUserId: string)
     id: `fr-${Date.now()}`,
     fromUserId,
     toUserId,
-    status: toUserId.startsWith('seed-') ? 'accepted' : 'pending',
+    status: 'pending',
     createdAt: new Date().toISOString(),
   };
   all.push(req);
@@ -342,11 +352,17 @@ export async function apiGetMessages(userA: string, userB: string): Promise<Chat
   );
 }
 
-export async function apiSendMessage(fromUserId: string, toUserId: string, text: string): Promise<ChatMessage> {
+export async function apiSendMessage(
+  fromUserId: string,
+  toUserId: string,
+  text: string,
+  imageData?: string,
+  audioData?: string
+): Promise<ChatMessage> {
   const remote = await tryApi<{ message: ChatMessage }>('/api/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fromUserId, toUserId, text }),
+    body: JSON.stringify({ fromUserId, toUserId, text, imageData, audioData }),
   });
   if (remote?.message) return remote.message;
 
@@ -356,6 +372,8 @@ export async function apiSendMessage(fromUserId: string, toUserId: string, text:
     fromUserId,
     toUserId,
     text,
+    imageData,
+    audioData,
     createdAt: new Date().toISOString(),
   };
   all.push(msg);

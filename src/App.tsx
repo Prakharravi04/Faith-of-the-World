@@ -24,7 +24,8 @@ import {
   type ReligionCounts,
   type UserProfile,
 } from './types';
-import { UserPlus, Radio, Eye } from 'lucide-react';
+import { UserPlus, Radio, Eye, Volume2, VolumeX } from 'lucide-react';
+import { religionAudio } from './utils/religionAudio';
 
 const RELIGION_PILL_STYLE: Record<Religion, { bg: string; text: string; dot: string; border: string }> = {
   Islam: { bg: '#059669', text: '#ffffff', dot: '#a7f3d0', border: '#047857' },
@@ -77,6 +78,7 @@ export function App() {
   const [stepProgress, setStepProgress] = useState(0);
   const [redirectNotice, setRedirectNotice] = useState(false);
   const [viewMode, setViewMode] = useState<'third_person' | 'first_person'>('third_person');
+  const [musicMuted, setMusicMuted] = useState(false);
 
   // Initialize 3D WorldEngine
   useEffect(() => {
@@ -115,6 +117,20 @@ export function App() {
     engineRef.current?.setSelfUserId(currentUser?.id ?? null);
     engineRef.current?.syncUsers(users);
   }, [users, currentUser]);
+
+  // Play religion-specific karaoke background music ONLY for the logged-in user's religion
+  useEffect(() => {
+    if (!currentUser) {
+      religionAudio.stop();
+      return;
+    }
+    const startAudio = () => religionAudio.playForReligion(currentUser.religion);
+    startAudio();
+    window.addEventListener('pointerdown', startAudio, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', startAudio);
+    };
+  }, [currentUser]);
 
   useEffect(() => {
     const city = currentUser?.city || 'Delhi';
@@ -254,6 +270,12 @@ export function App() {
     engineRef.current?.setViewMode(next);
   };
 
+  const toggleMusic = () => {
+    const next = !musicMuted;
+    setMusicMuted(next);
+    religionAudio.setMuted(next);
+  };
+
   const totalLive = users.length;
   const totalPraying = liveStats
     ? Object.values(liveStats).reduce((acc, s) => acc + s.praying, 0)
@@ -339,6 +361,23 @@ export function App() {
             <Eye size={13} />
             {viewMode === 'first_person' ? '1st Person POV' : '3rd Person View'}
           </button>
+
+          {currentUser && (
+            <button
+              className="pill-badge"
+              style={{
+                cursor: 'pointer',
+                background: musicMuted ? '#64748b' : '#2563eb',
+                color: '#ffffff',
+                borderColor: 'transparent',
+              }}
+              onClick={toggleMusic}
+              title={religionAudio.getTrackLabel(currentUser.religion)}
+            >
+              {musicMuted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+              {musicMuted ? 'Music Off' : `${currentUser.religion} Karaoke`}
+            </button>
+          )}
 
           <button
             className="pill-badge"
