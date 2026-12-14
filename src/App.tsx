@@ -7,6 +7,13 @@ import { MosqueHud } from './components/MosqueHud';
 import { LearnPanel } from './components/LearnPanel';
 import { FAITH_SCHEDULES } from './schedules';
 import {
+  apiGetFriends,
+  apiGetPrayerTimes,
+  apiGetWorldState,
+  apiRespondFriendRequest,
+  apiSendFriendRequest,
+} from './services/clientApi';
+import {
   RELIGIONS,
   type ChatMessage,
   type FriendRequest,
@@ -84,12 +91,9 @@ export function App() {
 
   const refreshWorld = async () => {
     try {
-      const res = await fetch('/api/world/state');
-      if (res.ok) {
-        const data = await res.json();
-        setUsers(data.users);
-        setReligionCounts(data.religionCounts);
-      }
+      const data = await apiGetWorldState();
+      setUsers(data.users);
+      setReligionCounts(data.religionCounts);
     } catch {
       // ignore
     }
@@ -107,9 +111,8 @@ export function App() {
   useEffect(() => {
     const city = currentUser?.city || 'Delhi';
     const country = currentUser?.country || 'India';
-    fetch(`/api/prayer-times?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}`)
-      .then((r) => r.json())
-      .then((d: PrayerTimesResponse) => setPrayerTimes(d))
+    apiGetPrayerTimes(city, country)
+      .then((d) => setPrayerTimes(d))
       .catch(() => {});
   }, [currentUser?.city, currentUser?.country]);
 
@@ -165,9 +168,8 @@ export function App() {
 
   useEffect(() => {
     if (!currentUser) return;
-    fetch(`/api/friends/${currentUser.id}`)
-      .then((r) => r.json())
-      .then((d) => setFriendRequests(d.requests || []))
+    apiGetFriends(currentUser.id)
+      .then((reqs) => setFriendRequests(reqs))
       .catch(() => {});
 
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -212,28 +214,16 @@ export function App() {
 
   const handleSendFriendRequest = async (toUserId: string) => {
     if (!currentUser) return;
-    const res = await fetch('/api/friends/request', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fromUserId: currentUser.id, toUserId }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setFriendRequests((prev) =>
-        prev.some((r) => r.id === data.request.id) ? prev : [...prev, data.request]
-      );
+    const req = await apiSendFriendRequest(currentUser.id, toUserId);
+    if (req) {
+      setFriendRequests((prev) => (prev.some((r) => r.id === req.id) ? prev : [...prev, req]));
     }
   };
 
   const handleRespondRequest = async (requestId: string, status: 'accepted' | 'declined') => {
-    const res = await fetch('/api/friends/respond', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requestId, status }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setFriendRequests((prev) => prev.map((r) => (r.id === requestId ? data.request : r)));
+    const updated = await apiRespondFriendRequest(requestId, status);
+    if (updated) {
+      setFriendRequests((prev) => prev.map((r) => (r.id === requestId ? updated : r)));
     }
   };
 

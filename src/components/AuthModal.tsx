@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { RELIGIONS, type Religion, type UserProfile } from '../types';
 import { UserPlus, LogIn, Globe } from 'lucide-react';
+import { apiAuthGoogle, apiAuthLogin, apiAuthRegister } from '../services/clientApi';
 
 interface AuthModalProps {
   onSuccess: (user: UserProfile) => void;
@@ -18,46 +19,52 @@ const RELIGION_DESCRIPTIONS: Record<Religion, { outfit: string; dot: string }> =
 };
 
 export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClose }) => {
-  const [mode, setMode] = useState<'register' | 'login' | 'google'>('register');
+  const [mode, setMode] = useState<'google' | 'register' | 'login'>('google');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [googleEmail, setGoogleEmail] = useState('');
-  const [googleName, setGoogleName] = useState('');
   const [religion, setReligion] = useState<Religion>('Islam');
   const [city, setCity] = useState('Delhi');
   const [country, setCountry] = useState('India');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleOneClickGoogle = async () => {
     setError('');
     setLoading(true);
     try {
-      const endpoint =
-        mode === 'google'
-          ? '/api/auth/google'
-          : mode === 'register'
-          ? '/api/auth/register'
-          : '/api/auth/login';
-
-      const body =
-        mode === 'google'
-          ? { displayName: googleName, email: googleEmail, religion, city, country }
-          : mode === 'register'
-          ? { username, password, religion, city, country }
-          : { username, password };
-
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Authentication failed');
+      const randomTag = Math.floor(100 + Math.random() * 900);
+      const displayName = `GoogleUser${randomTag}`;
+      const email = `user${randomTag}@gmail.com`;
+      const res = await apiAuthGoogle(displayName, email, religion, city, country);
+      if (res.error || !res.user) {
+        setError(res.error || 'Google sign-up failed');
       } else {
-        onSuccess(data.user);
+        onSuccess(res.user);
+      }
+    } catch {
+      setError('Could not complete Google sign-up.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (mode === 'google') {
+      await handleOneClickGoogle();
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      const res =
+        mode === 'register'
+          ? await apiAuthRegister(username, password, religion, city, country)
+          : await apiAuthLogin(username, password);
+      if (res.error || !res.user) {
+        setError(res.error || 'Authentication failed');
+      } else {
+        onSuccess(res.user);
       }
     } catch {
       setError('Could not connect to server.');
@@ -88,8 +95,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
                 width: 36,
                 height: 36,
                 borderRadius: 10,
-                background: '#ecfdf5',
-                color: '#059669',
+                background: '#eef2ff',
+                color: '#2563eb',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -100,7 +107,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
             <div>
               <h2 style={{ fontSize: 18, fontWeight: 700 }}>Sacred Meadow 3D</h2>
               <p style={{ fontSize: 12, color: '#64748b' }}>
-                Every login creates a new character in the world
+                1-Click Google Sign-Up • Every login spawns a new character
               </p>
             </div>
           </div>
@@ -111,82 +118,46 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
           )}
         </div>
 
-        {/* Direct Google Sign-In Button */}
-        <button
-          type="button"
-          className="btn"
-          style={{
-            width: '100%',
-            padding: '10px 14px',
-            marginBottom: 12,
-            background: mode === 'google' ? '#eff6ff' : '#ffffff',
-            border: mode === 'google' ? '2px solid #2563eb' : '1px solid rgba(15,23,42,0.16)',
-            color: '#0f172a',
-            fontWeight: 700,
-          }}
-          onClick={() => setMode('google')}
-        >
-          <span
-            style={{
-              width: 18,
-              height: 18,
-              borderRadius: '50%',
-              background: 'conic-gradient(#ea4335 0 90deg, #4285f4 90deg 180deg, #34a853 180deg 270deg, #fbbc05 270deg)',
-              display: 'inline-block',
-            }}
-          />
-          Continue with Google (Creates New Character)
-        </button>
-
-        <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+        {/* Mode Tabs */}
+        <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+          <button
+            type="button"
+            className={`btn ${mode === 'google' ? 'btn-primary' : 'btn-ghost'}`}
+            style={{ flex: 1.2, fontSize: 12 }}
+            onClick={() => setMode('google')}
+          >
+            <span
+              style={{
+                width: 14,
+                height: 14,
+                borderRadius: '50%',
+                background: 'conic-gradient(#ea4335 0 90deg, #4285f4 90deg 180deg, #34a853 180deg 270deg, #fbbc05 270deg)',
+                display: 'inline-block',
+                border: '1px solid rgba(255,255,255,0.8)',
+              }}
+            />
+            Google 1-Click
+          </button>
           <button
             type="button"
             className={`btn ${mode === 'register' ? 'btn-dark' : 'btn-ghost'}`}
-            style={{ flex: 1 }}
+            style={{ flex: 1, fontSize: 12 }}
             onClick={() => setMode('register')}
           >
-            <UserPlus size={15} /> Create Account
+            <UserPlus size={14} /> Custom
           </button>
           <button
             type="button"
             className={`btn ${mode === 'login' ? 'btn-dark' : 'btn-ghost'}`}
-            style={{ flex: 1 }}
+            style={{ flex: 1, fontSize: 12 }}
             onClick={() => setMode('login')}
           >
-            <LogIn size={15} /> Sign In
+            <LogIn size={14} /> Sign In
           </button>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-          {mode === 'google' ? (
-            <>
-              <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>
-                  Google Email
-                </label>
-                <input
-                  type="email"
-                  className="input-field"
-                  placeholder="you@gmail.com"
-                  value={googleEmail}
-                  onChange={(e) => setGoogleEmail(e.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>
-                  Character Name
-                </label>
-                <input
-                  className="input-field"
-                  placeholder="Your display name"
-                  value={googleName}
-                  onChange={(e) => setGoogleName(e.target.value)}
-                  required
-                />
-              </div>
-            </>
-          ) : (
+          {mode !== 'google' && (
             <>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>
@@ -287,9 +258,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess, onClose, canClo
 
           <button type="submit" className="btn btn-primary" style={{ padding: '11px 16px', marginTop: 4 }} disabled={loading}>
             {loading
-              ? 'Creating Character...'
+              ? 'Spawning Character...'
               : mode === 'google'
-              ? 'Sign in with Google & Spawn Character'
+              ? 'Continue with Google (No Email/Password Needed)'
               : mode === 'register'
               ? 'Enter 3D World'
               : 'Sign In & Enter'}

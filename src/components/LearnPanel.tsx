@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Religion } from '../types';
 import { BookOpen, ChevronLeft, ChevronRight, Lock, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { apiGetScripturePage } from '../services/clientApi';
 
 interface ScriptureVerse {
   ref: string;
@@ -96,9 +97,8 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({ userId, userReligion }) 
   useEffect(() => {
     if (!open) return;
     setLoading(true);
-    fetch(`/api/scripture/page?religion=${encodeURIComponent(userReligion)}&page=${currentPage}`)
-      .then((r) => r.json())
-      .then((d: ScripturePageData) => setPageData(d))
+    apiGetScripturePage(userReligion, currentPage)
+      .then((d) => setPageData(d as ScripturePageData))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [open, userReligion, currentPage]);

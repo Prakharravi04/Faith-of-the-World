@@ -123,7 +123,7 @@ export class WorldEngine {
 
     // Lush Grass & Daisy Meadow Ground from reference image (tiled across the entire world)
     const texLoader = new THREE.TextureLoader();
-    const grassTex = texLoader.load('/grass-meadow.jpg');
+    const grassTex = texLoader.load('./grass-meadow.jpg');
     grassTex.wrapS = THREE.RepeatWrapping;
     grassTex.wrapT = THREE.RepeatWrapping;
     grassTex.repeat.set(45, 45);

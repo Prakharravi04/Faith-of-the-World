@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { ChatMessage, FriendRequest, UserProfile } from '../types';
 import { MessageCircle, Send, UserPlus, Check, X, Users } from 'lucide-react';
+import { apiGetMessages, apiSendMessage } from '../services/clientApi';
 
 interface SocialPanelProps {
   currentUser: UserProfile;
@@ -51,9 +52,8 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
 
   useEffect(() => {
     if (!activeChatUser) return;
-    fetch(`/api/messages/${currentUser.id}/${activeChatUser.id}`)
-      .then((r) => r.json())
-      .then((d) => setMessages(d.messages || []))
+    apiGetMessages(currentUser.id, activeChatUser.id)
+      .then((msgs) => setMessages(msgs))
       .catch(() => {});
   }, [activeChatUser, currentUser.id]);
 
@@ -78,21 +78,8 @@ export const SocialPanel: React.FC<SocialPanelProps> = ({
     if (!activeChatUser || !draft.trim()) return;
     const text = draft;
     setDraft('');
-    const res = await fetch('/api/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        fromUserId: currentUser.id,
-        toUserId: activeChatUser.id,
-        text,
-      }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setMessages((prev) =>
-        prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]
-      );
-    }
+    const msg = await apiSendMessage(currentUser.id, activeChatUser.id, text);
+    setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
   };
 
   return (
